@@ -56,7 +56,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Load Quiz View
-    function loadQuiz(title, filterValue) {
+    function loadQuiz(title, filterValue, pushState = true) {
+        if (pushState) {
+            history.pushState({ view: 'quiz', title, filterValue }, title);
+        }
+        
         // Reset state
         currentScore = 0;
         questionsAnswered = 0;
@@ -157,7 +161,12 @@ document.addEventListener('DOMContentLoaded', () => {
         scoreDisplay.textContent = `${currentScore} / ${currentTotalQuestions}`;
     }
 
-    function resetToHome() {
+    function resetToHome(pushState = true) {
+        if (pushState && history.state && history.state.view === 'quiz') {
+            history.back();
+            return;
+        }
+        
         quizView.classList.remove('active');
         quizView.classList.add('hidden');
         dashboardView.classList.add('active');
@@ -165,10 +174,26 @@ document.addEventListener('DOMContentLoaded', () => {
         finishBtn.classList.add('hidden');
     }
 
+    // Handle Browser Back/Forward
+    window.addEventListener('popstate', (event) => {
+        const state = event.state;
+        if (state && state.view === 'quiz') {
+            loadQuiz(state.title, state.filterValue, false);
+        } else {
+            resetToHome(false);
+        }
+    });
+
     // Bind Home Button
-    homeBtn.addEventListener('click', resetToHome);
-    finishBtn.addEventListener('click', resetToHome);
+    homeBtn.addEventListener('click', () => resetToHome(true));
+    finishBtn.addEventListener('click', () => resetToHome(true));
 
     // Initial setup
-    initDashboard();
+    const initialState = history.state;
+    if (initialState && initialState.view === 'quiz') {
+        initDashboard(); // Ensure cards are ready in background
+        loadQuiz(initialState.title, initialState.filterValue, false);
+    } else {
+        initDashboard();
+    }
 });
